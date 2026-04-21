@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlipWise – Vocabulary Flashcards</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,300;0,500;0,700;1,300&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f0eb;
+    --surface: #fffdf9;
+    --surface2: #f0ebe4;
+    --border: #e2d9cf;
+    --text: #2a2219;
+    --text-muted: #8a7d6f;
+    --accent: #c17b3f;
+    --accent-light: #f5e6d3;
+    --correct: #4a8f6a;
+    --correct-light: #d4efe3;
+    --incorrect: #c05050;
+    --incorrect-light: #f5d8d8;
+    --shadow: 0 4px 24px rgba(42,34,25,0.08);
+    --shadow-lg: 0 12px 48px rgba(42,34,25,0.14);
+    --radius: 20px;
+    --radius-sm: 12px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Decorative blobs */
+  body::before {
+    content: '';
+    position: fixed;
+    top: -120px; right: -120px;
+    width: 400px; height: 400px;
+    background: radial-gradient(circle, rgba(193,123,63,0.12) 0%, transparent 70%);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 0;
+  }
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -80px; left: -80px;
+    width: 300px; height: 300px;
+    background: radial-gradient(circle, rgba(74,143,106,0.10) 0%, transparent 70%);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── Layout ── */
+  .app { max-width: 760px; margin: 0 auto; padding: 0 20px 60px; position: relative; z-index: 1; }
+
+  /* ── Header ── */
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 28px 0 24px;
+  }
+  .logo { font-family: 'Fraunces', serif; font-size: 26px; font-weight: 700; color: var(--text); letter-spacing: -0.5px; }
+  .logo span { color: var(--accent); font-style: italic; }
+  .nav-tabs { display: flex; gap: 6px; background: var(--surface2); padding: 5px; border-radius: 50px; border: 1px solid var(--border); }
+  .tab-btn {
+    background: none; border: none; padding: 8px 18px; border-radius: 50px;
+    font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500;
+    color: var(--text-muted); cursor: pointer; transition: all 0.22s;
+  }
+  .tab-btn.active { background: var(--surface); color: var(--text); box-shadow: 0 2px 8px rgba(42,34,25,0.1); }
+  .tab-btn:hover:not(.active) { color: var(--text); }
+
+  /* ── Views ── */
+  .view { display: none; }
+  .view.active { display: block; animation: fadeIn 0.3s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ── Stats Bar ── */
+  .stats-bar {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 28px;
+  }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 16px; text-align: center; box-shadow: var(--shadow);
+  }
+  .stat-num { font-family: 'Fraunces', serif; font-size: 28px; font-weight: 700; line-height: 1; }
+  .stat-label { font-size: 11px; color: var(--text-muted); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.8px; font-weight: 500; }
+  .stat-card.correct .stat-num { color: var(--correct); }
+  .stat-card.incorrect .stat-num { color: var(--incorrect); }
+  .stat-card.accuracy .stat-num { color: var(--accent); }
+
+  /* ── Cards List ── */
+  .cards-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .cards-header h2 { font-family: 'Fraunces', serif; font-size: 20px; font-weight: 500; }
+  .btn-primary {
+    background: var(--accent); color: #fff; border: none;
+    padding: 10px 20px; border-radius: 50px; font-family: 'DM Sans', sans-serif;
+    font-size: 14px; font-weight: 500; cursor: pointer; transition: all 0.2s;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .btn-primary:hover { background: #a3672f; transform: translateY(-1px); box-shadow: 0 4px 16px rgba(193,123,63,0.35); }
+  .btn-primary:active { transform: translateY(0); }
+
+  .card-item {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 16px 20px; margin-bottom: 10px; display: flex; align-items: center;
+    gap: 16px; box-shadow: var(--shadow); transition: all 0.2s;
+    animation: slideIn 0.3s ease;
+  }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(-10px); } to { opacity: 1; transform: translateX(0); } }
+  .card-item:hover { box-shadow: var(--shadow-lg); transform: translateY(-1px); }
+  .card-texts { flex: 1; min-width: 0; }
+  .card-word { font-weight: 600; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card-meaning { font-size: 13px; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .card-perf {
+    display: flex; gap: 6px; align-items: center; flex-shrink: 0;
+  }
+  .perf-badge {
+    font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 50px;
+  }
+  .perf-badge.correct { background: var(--correct-light); color: var(--correct); }
+  .perf-badge.incorrect { background: var(--incorrect-light); color: var(--incorrect); }
+  .card-actions { display: flex; gap: 6px; flex-shrink: 0; }
+  .icon-btn {
+    background: var(--surface2); border: 1px solid var(--border); width: 34px; height: 34px;
+    border-radius: 50px; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 14px; transition: all 0.18s; color: var(--text-muted);
+  }
+  .icon-btn:hover { background: var(--accent-light); color: var(--accent); border-color: var(--accent); }
+  .icon-btn.delete:hover { background: var(--incorrect-light); color: var(--incorrect); border-color: var(--incorrect); }
+
+  .empty-state {
+    text-align: center; padding: 64px 24px; color: var(--text-muted);
+  }
+  .empty-state .empty-icon { font-size: 52px; margin-bottom: 16px; opacity: 0.5; }
+  .empty-state p { font-size: 15px; }
+  .empty-state small { font-size: 13px; }
+
+  /* ── Modal ── */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; background: rgba(42,34,25,0.45);
+    backdrop-filter: blur(4px); z-index: 100; align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-overlay.open { display: flex; animation: fadeOverlay 0.2s ease; }
+  @keyframes fadeOverlay { from { opacity: 0; } to { opacity: 1; } }
+  .modal {
+    background: var(--surface); border-radius: var(--radius); padding: 36px;
+    width: 100%; max-width: 440px; box-shadow: var(--shadow-lg);
+    animation: popIn 0.25s cubic-bezier(0.34,1.56,0.64,1);
+  }
+  @keyframes popIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+  .modal h3 { font-family: 'Fraunces', serif; font-size: 22px; margin-bottom: 24px; }
+  .form-group { margin-bottom: 18px; }
+  .form-group label { display: block; font-size: 13px; font-weight: 500; color: var(--text-muted); margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.6px; }
+  .form-group input, .form-group textarea {
+    width: 100%; background: var(--bg); border: 1.5px solid var(--border);
+    border-radius: var(--radius-sm); padding: 12px 14px; font-family: 'DM Sans', sans-serif;
+    font-size: 15px; color: var(--text); outline: none; transition: border-color 0.2s;
+    resize: vertical;
+  }
+  .form-group input:focus, .form-group textarea:focus { border-color: var(--accent); }
+  .modal-actions { display: flex; gap: 10px; margin-top: 8px; }
+  .btn-secondary {
+    flex: 1; background: var(--surface2); border: 1px solid var(--border); padding: 12px;
+    border-radius: 50px; font-family: 'DM Sans', sans-serif; font-size: 14px; font-weight: 500;
+    color: var(--text-muted); cursor: pointer; transition: all 0.18s;
+  }
+  .btn-secondary:hover { color: var(--text); }
+  .btn-save { flex: 2; }
+
+  /* ── Study Mode ── */
+  .study-controls {
+    display: flex; gap: 10px; margin-bottom: 24px; flex-wrap: wrap; align-items: center;
+  }
+  .study-controls .btn-ghost {
+    background: var(--surface); border: 1.5px solid var(--border); padding: 9px 18px;
+    border-radius: 50px; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 500;
+    color: var(--text-muted); cursor: pointer; transition: all 0.18s; display: flex; align-items: center; gap: 6px;
+  }
+  .study-controls .btn-ghost:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
+  .study-controls .btn-ghost.active { border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
+  .study-controls .spacer { flex: 1; }
+  .progress-text { font-size: 13px; color: var(--text-muted); font-weight: 500; }
+
+  .progress-bar-wrap { background: var(--surface2); border-radius: 50px; height: 6px; margin-bottom: 32px; overflow: hidden; }
+  .progress-bar { height: 100%; border-radius: 50px; background: linear-gradient(90deg, var(--accent), #e8a05a); transition: width 0.4s cubic-bezier(0.4,0,0.2,1); }
+
+  /* ── Flip Card ── */
+  .flip-card-scene {
+    perspective: 1000px; width: 100%; max-width: 560px;
+    margin: 0 auto 32px; aspect-ratio: 16/9;
+  }
+  .flip-card {
+    width: 100%; height: 100%; position: relative;
+    transform-style: preserve-3d; transition: transform 0.55s cubic-bezier(0.4,0,0.2,1);
+    cursor: pointer;
+  }
+  .flip-card.flipped { transform: rotateY(180deg); }
+  .flip-card-front, .flip-card-back {
+    position: absolute; inset: 0;
+    backface-visibility: hidden;
+    border-radius: var(--radius); box-shadow: var(--shadow-lg);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 32px;
+  }
+  .flip-card-front {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+  }
+  .flip-card-back {
+    background: linear-gradient(135deg, #2a2219 0%, #3d3226 100%);
+    transform: rotateY(180deg);
+  }
+  .flip-card-front .card-label {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 1.2px;
+    color: var(--text-muted); font-weight: 600; margin-bottom: 20px;
+  }
+  .flip-card-back .card-label {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 1.2px;
+    color: rgba(255,255,255,0.4); font-weight: 600; margin-bottom: 20px;
+  }
+  .flip-card-front .card-word-big {
+    font-family: 'Fraunces', serif; font-size: clamp(26px, 6vw, 42px); font-weight: 700;
+    text-align: center; color: var(--text); line-height: 1.2;
+  }
+  .flip-card-back .card-meaning-big {
+    font-size: clamp(15px, 3.5vw, 20px); font-weight: 400; text-align: center;
+    color: rgba(255,255,255,0.92); line-height: 1.5;
+  }
+  .flip-hint {
+    font-size: 12px; color: var(--text-muted); margin-top: 16px;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .flip-card-back .flip-hint { display: none; }
+
+  /* Response buttons */
+  .response-btns {
+    display: flex; gap: 14px; max-width: 560px; margin: 0 auto;
+    opacity: 0; pointer-events: none; transition: opacity 0.3s;
+  }
+  .response-btns.visible { opacity: 1; pointer-events: all; }
+  .btn-correct, .btn-incorrect {
+    flex: 1; padding: 14px; border-radius: var(--radius-sm); border: none;
+    font-family: 'DM Sans', sans-serif; font-size: 15px; font-weight: 600;
+    cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .btn-correct { background: var(--correct-light); color: var(--correct); border: 1.5px solid var(--correct); }
+  .btn-correct:hover { background: var(--correct); color: #fff; transform: translateY(-2px); box-shadow: 0 6px 20px rgba(74,143,106,0.3); }
+  .btn-incorrect { background: var(--incorrect-light); color: var(--incorrect); border: 1.5px solid var(--incorrect); }
+  .btn-incorrect:hover { background: var(--incorrect); color: #fff; transform: translateY(-2px); box-shadow: 0 6px 20px rgba(192,80,80,0.3); }
+
+  /* Study finished state */
+  .study-done {
+    text-align: center; padding: 60px 24px;
+    animation: fadeIn 0.4s ease;
+  }
+  .done-icon { font-size: 56px; margin-bottom: 20px; }
+  .done-title { font-family: 'Fraunces', serif; font-size: 28px; font-weight: 700; margin-bottom: 10px; }
+  .done-sub { color: var(--text-muted); font-size: 15px; margin-bottom: 32px; }
+  .done-stats { display: flex; gap: 20px; justify-content: center; margin-bottom: 32px; flex-wrap: wrap; }
+  .done-stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 16px 24px; text-align: center; }
+  .done-stat .n { font-family: 'Fraunces', serif; font-size: 30px; font-weight: 700; line-height: 1; }
+  .done-stat .n.c { color: var(--correct); }
+  .done-stat .n.i { color: var(--incorrect); }
+  .done-stat .l { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+  .done-actions { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+
+  /* No cards for study */
+  .no-study {
+    text-align: center; padding: 64px 24px; color: var(--text-muted);
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  }
+  .no-study .icon { font-size: 44px; margin-bottom: 16px; }
+
+  /* Reset progress button */
+  .danger-zone { margin-top: 24px; text-align: center; }
+  .btn-danger {
+    background: none; border: 1.5px solid var(--border); color: var(--text-muted);
+    padding: 8px 18px; border-radius: 50px; font-family: 'DM Sans', sans-serif;
+    font-size: 13px; cursor: pointer; transition: all 0.18s;
+  }
+  .btn-danger:hover { border-color: var(--incorrect); color: var(--incorrect); }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--text); color: #fff; padding: 12px 24px; border-radius: 50px;
+    font-size: 14px; font-weight: 500; z-index: 200; opacity: 0;
+    transition: all 0.3s cubic-bezier(0.34,1.56,0.64,1); pointer-events: none;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    .stats-bar { grid-template-columns: repeat(2, 1fr); }
+    .flip-card-scene { aspect-ratio: 4/3; }
+    header { flex-direction: column; gap: 16px; }
+    .modal { padding: 24px; }
+    .study-controls { gap: 6px; }
+    .study-controls .btn-ghost { padding: 8px 14px; font-size: 12px; }
+  }
+  @media (max-width: 380px) {
+    .stats-bar { grid-template-columns: repeat(2, 1fr); }
+    .flip-card-scene { aspect-ratio: 1/1; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo">Flip<span>Wise</span></div>
+    <div class="nav-tabs">
+      <button class="tab-btn active" onclick="switchView('library')">Library</button>
+      <button class="tab-btn" onclick="switchView('study')">Study</button>
+    </div>
+  </header>
+
+  <!-- ── Library View ── -->
+  <div id="view-library" class="view active">
+    <div class="stats-bar">
+      <div class="stat-card"><div class="stat-num" id="stat-total">0</div><div class="stat-label">Total</div></div>
+      <div class="stat-card correct"><div class="stat-num" id="stat-correct">0</div><div class="stat-label">Correct</div></div>
+      <div class="stat-card incorrect"><div class="stat-num" id="stat-incorrect">0</div><div class="stat-label">Incorrect</div></div>
+      <div class="stat-card accuracy"><div class="stat-num" id="stat-accuracy">—</div><div class="stat-label">Accuracy</div></div>
+    </div>
+    <div class="cards-header">
+      <h2>Your Cards</h2>
+      <button class="btn-primary" onclick="openModal()">＋ Add Card</button>
+    </div>
+    <div id="cards-list"></div>
+    <div class="danger-zone">
+      <button class="btn-danger" onclick="resetProgress()">↺ Reset all progress</button>
+    </div>
+  </div>
+
+  <!-- ── Study View ── -->
+  <div id="view-study" class="view">
+    <div id="study-content"></div>
+  </div>
+</div>
+
+<!-- ── Add/Edit Modal ── -->
+<div class="modal-overlay" id="modal-overlay">
+  <div class="modal">
+    <h3 id="modal-title">Add a Card</h3>
+    <div class="form-group">
+      <label>Word / Term</label>
+      <input type="text" id="input-word" placeholder="e.g. Ephemeral" autocomplete="off">
+    </div>
+    <div class="form-group">
+      <label>Meaning / Definition</label>
+      <textarea id="input-meaning" rows="3" placeholder="e.g. Lasting for a very short time"></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeModal()">Cancel</button>
+      <button class="btn-primary btn-save" onclick="saveCard()">Save Card</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── State ──
+let cards = [];
+let editingId = null;
+let studyQueue = [];
+let studyIndex = 0;
+let studyFlipped = false;
+let sessionCorrect = 0;
+let sessionIncorrect = 0;
+let filterIncorrect = false;
+let shuffled = false;
+
+// ── Persistence ──
+function save() { localStorage.setItem('fw_cards', JSON.stringify(cards)); }
+function load() {
+  try { cards = JSON.parse(localStorage.getItem('fw_cards') || '[]'); } catch { cards = []; }
+}
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2); }
+
+// ── Toast ──
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ── Views ──
+function switchView(v) {
+  document.querySelectorAll('.view').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById('view-' + v).classList.add('active');
+  document.querySelectorAll('.tab-btn').forEach(btn => { if (btn.textContent.toLowerCase().includes(v.slice(0,3))) btn.classList.add('active'); });
+  if (v === 'study') initStudy();
+  else renderLibrary();
+}
+
+// ── Library ──
+function renderLibrary() {
+  const list = document.getElementById('cards-list');
+  const total = cards.length;
+  const correct = cards.filter(c => c.correct > 0).reduce((a, c) => a + c.correct, 0);
+  const incorrect = cards.filter(c => c.incorrect > 0).reduce((a, c) => a + c.incorrect, 0);
+  const sessions = correct + incorrect;
+  document.getElementById('stat-total').textContent = total;
+  document.getElementById('stat-correct').textContent = correct;
+  document.getElementById('stat-incorrect').textContent = incorrect;
+  document.getElementById('stat-accuracy').textContent = sessions ? Math.round(correct / sessions * 100) + '%' : '—';
+
+  if (!total) {
+    list.innerHTML = `<div class="empty-state"><div class="empty-icon">📖</div><p>No cards yet.</p><small>Click <strong>+ Add Card</strong> to get started!</small></div>`;
+    return;
+  }
+  list.innerHTML = cards.map(c => {
+    const sessions = c.correct + c.incorrect;
+    const perfBadges = sessions
+      ? `<span class="perf-badge correct">✓ ${c.correct}</span><span class="perf-badge incorrect">✗ ${c.incorrect}</span>`
+      : '';
+    return `<div class="card-item" id="ci-${c.id}">
+      <div class="card-texts">
+        <div class="card-word">${esc(c.word)}</div>
+        <div class="card-meaning">${esc(c.meaning)}</div>
+      </div>
+      <div class="card-perf">${perfBadges}</div>
+      <div class="card-actions">
+        <button class="icon-btn" title="Edit" onclick="openModal('${c.id}')">✎</button>
+        <button class="icon-btn delete" title="Delete" onclick="deleteCard('${c.id}')">✕</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── Modal ──
+function openModal(id) {
+  editingId = id || null;
+  document.getElementById('modal-title').textContent = id ? 'Edit Card' : 'Add a Card';
+  if (id) {
+    const c = cards.find(x => x.id === id);
+    document.getElementById('input-word').value = c.word;
+    document.getElementById('input-meaning').value = c.meaning;
+  } else {
+    document.getElementById('input-word').value = '';
+    document.getElementById('input-meaning').value = '';
+  }
+  document.getElementById('modal-overlay').classList.add('open');
+  setTimeout(() => document.getElementById('input-word').focus(), 100);
+}
+function closeModal() { document.getElementById('modal-overlay').classList.remove('open'); editingId = null; }
+
+function saveCard() {
+  const word = document.getElementById('input-word').value.trim();
+  const meaning = document.getElementById('input-meaning').value.trim();
+  if (!word || !meaning) { showToast('Please fill in both fields.'); return; }
+  if (editingId) {
+    const c = cards.find(x => x.id === editingId);
+    c.word = word; c.meaning = meaning;
+    showToast('Card updated!');
+  } else {
+    cards.push({ id: uid(), word, meaning, correct: 0, incorrect: 0 });
+    showToast('Card added!');
+  }
+  save(); renderLibrary(); closeModal();
+}
+
+function deleteCard(id) {
+  if (!confirm('Delete this card?')) return;
+  cards = cards.filter(c => c.id !== id);
+  save(); renderLibrary();
+  showToast('Card deleted.');
+}
+
+// ── Reset Progress ──
+function resetProgress() {
+  if (!confirm('Reset all performance data? Cards will remain.')) return;
+  cards.forEach(c => { c.correct = 0; c.incorrect = 0; });
+  save(); renderLibrary();
+  showToast('Progress reset!');
+}
+
+// ── Study ──
+function initStudy() {
+  sessionCorrect = 0; sessionIncorrect = 0;
+  let pool = filterIncorrect ? cards.filter(c => c.incorrect > c.correct) : [...cards];
+  if (!pool.length && filterIncorrect) pool = [...cards];
+  studyQueue = shuffled ? shuffle([...pool]) : [...pool];
+  studyIndex = 0;
+  renderStudy();
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function renderStudy() {
+  const el = document.getElementById('study-content');
+  if (!cards.length) {
+    el.innerHTML = `<div class="no-study"><div class="icon">📚</div><p style="font-size:16px;font-weight:600;margin-bottom:8px">No cards yet!</p><p>Go to Library and add some cards first.</p></div>`;
+    return;
+  }
+  if (studyIndex >= studyQueue.length) { renderDone(el); return; }
+
+  const card = studyQueue[studyIndex];
+  const total = studyQueue.length;
+  const pct = Math.round((studyIndex / total) * 100);
+  studyFlipped = false;
+
+  el.innerHTML = `
+    <div class="study-controls">
+      <button class="btn-ghost ${shuffled ? 'active' : ''}" onclick="toggleShuffle()">⇄ Shuffle</button>
+      <button class="btn-ghost ${filterIncorrect ? 'active' : ''}" onclick="toggleFilter()">✗ Wrong only</button>
+      <div class="spacer"></div>
+      <span class="progress-text">Card ${studyIndex + 1} of ${total}</span>
+    </div>
+    <div class="progress-bar-wrap"><div class="progress-bar" style="width:${pct}%"></div></div>
+    <div class="flip-card-scene" onclick="flipCard()">
+      <div class="flip-card" id="fc">
+        <div class="flip-card-front">
+          <div class="card-label">Word</div>
+          <div class="card-word-big">${esc(card.word)}</div>
+          <div class="flip-hint">👆 Tap to reveal answer</div>
+        </div>
+        <div class="flip-card-back">
+          <div class="card-label">Meaning</div>
+          <div class="card-meaning-big">${esc(card.meaning)}</div>
+        </div>
+      </div>
+    </div>
+    <div class="response-btns" id="resp-btns">
+      <button class="btn-incorrect" onclick="answer(false)">✗ Incorrect</button>
+      <button class="btn-correct" onclick="answer(true)">✓ Correct</button>
+    </div>
+  `;
+}
+
+function flipCard() {
+  if (studyFlipped) return;
+  studyFlipped = true;
+  document.getElementById('fc').classList.add('flipped');
+  document.getElementById('resp-btns').classList.add('visible');
+}
+
+function answer(correct) {
+  const card = studyQueue[studyIndex];
+  if (correct) { card.correct++; sessionCorrect++; }
+  else { card.incorrect++; sessionIncorrect++; }
+  const c = cards.find(x => x.id === card.id);
+  if (c) { c.correct = card.correct; c.incorrect = card.incorrect; }
+  save();
+  studyIndex++;
+  renderStudy();
+}
+
+function renderDone(el) {
+  const total = sessionCorrect + sessionIncorrect;
+  const acc = total ? Math.round(sessionCorrect / total * 100) : 0;
+  el.innerHTML = `
+    <div class="study-done">
+      <div class="done-icon">${acc >= 80 ? '🎉' : acc >= 50 ? '💪' : '📖'}</div>
+      <div class="done-title">${acc >= 80 ? 'Excellent work!' : acc >= 50 ? 'Good progress!' : 'Keep practicing!'}</div>
+      <div class="done-sub">You reviewed ${total} card${total !== 1 ? 's' : ''} this session.</div>
+      <div class="done-stats">
+        <div class="done-stat"><div class="n c">${sessionCorrect}</div><div class="l">Correct</div></div>
+        <div class="done-stat"><div class="n i">${sessionIncorrect}</div><div class="l">Incorrect</div></div>
+        <div class="done-stat"><div class="n" style="color:var(--accent)">${acc}%</div><div class="l">Accuracy</div></div>
+      </div>
+      <div class="done-actions">
+        <button class="btn-ghost" style="background:var(--surface);border:1.5px solid var(--border);padding:12px 24px;border-radius:50px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;cursor:pointer;color:var(--text-muted)" onclick="initStudy()">↺ Study Again</button>
+        <button class="btn-primary" onclick="switchView('library')">Back to Library</button>
+      </div>
+    </div>
+  `;
+}
+
+function toggleShuffle() { shuffled = !shuffled; initStudy(); }
+function toggleFilter() { filterIncorrect = !filterIncorrect; initStudy(); }
+
+// ── Keyboard shortcuts ──
+document.addEventListener('keydown', e => {
+  if (document.getElementById('modal-overlay').classList.contains('open')) {
+    if (e.key === 'Escape') closeModal();
+    if (e.key === 'Enter' && e.ctrlKey) saveCard();
+    return;
+  }
+  if (document.getElementById('view-study').classList.contains('active')) {
+    if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flipCard(); }
+    if (e.key === 'ArrowRight' && studyFlipped) answer(true);
+    if (e.key === 'ArrowLeft' && studyFlipped) answer(false);
+  }
+});
+
+// Close modal on overlay click
+document.getElementById('modal-overlay').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+// ── Seed sample cards if empty ──
+function seedIfEmpty() {
+  if (cards.length) return;
+  const samples = [
+    { word: 'Ephemeral', meaning: 'Lasting for a very short time; transitory.' },
+    { word: 'Serendipity', meaning: 'The occurrence of events by chance in a happy or beneficial way.' },
+    { word: 'Melancholy', meaning: 'A feeling of pensive sadness, typically with no obvious cause.' },
+    { word: 'Perspicacious', meaning: 'Having a ready insight into things; shrewd.' },
+    { word: 'Sonder', meaning: 'The realization that each passerby has a life as vivid as your own.' },
+  ];
+  samples.forEach(s => cards.push({ id: uid(), word: s.word, meaning: s.meaning, correct: 0, incorrect: 0 }));
+  save();
+}
+
+// ── Init ──
+load();
+seedIfEmpty();
+renderLibrary();
+</script>
+</body>
+</html>
